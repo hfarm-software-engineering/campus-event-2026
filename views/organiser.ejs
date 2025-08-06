@@ -11,6 +11,9 @@
       <p><a href="/events/<%= event.id %>">Event details</a></p>
       <h1><%= event.title %> reservations</h1>
       <p><%= reservations.length %> of <%= event.capacity %> places reserved.</p>
+      <% if (reservations.length === 0) { %>
+        <p>No one has reserved a place yet.</p>
+      <% } %>
       <ul>
         <% for (const reservation of reservations) { %>
           <li>

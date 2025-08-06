@@ -12,7 +12,9 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
   app.use(express.urlencoded({ extended: false }));
 
   app.get("/", (_request, response) => {
-    const events = database.prepare("SELECT id, title, starts_at FROM events").all();
+    const events = database
+      .prepare("SELECT id, title, starts_at FROM events ORDER BY starts_at")
+      .all();
     response.render("events", { events });
   });
 
@@ -99,6 +101,7 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
         SELECT id, student_id, student_email, created_at
         FROM reservations
         WHERE event_id = ?
+        ORDER BY created_at, id
       `)
       .all(request.params.eventId);
 
