@@ -1,5 +1,6 @@
 import express from "express";
 
+import { EventFull, EventNotFound, reserve } from "./bookings.js";
 import { connect, initialise } from "./database.js";
 
 export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}) {
@@ -39,32 +40,24 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
   });
 
   app.post("/events/:eventId/reservations", (request, response) => {
-    const availability = database
-      .prepare(`
-        SELECT events.capacity, COUNT(reservations.id) AS reserved
-        FROM events
-        LEFT JOIN reservations ON reservations.event_id = events.id
-        WHERE events.id = ?
-        GROUP BY events.id
-      `)
-      .get(request.params.eventId);
-
-    if (availability === undefined) {
-      response.sendStatus(404);
-      return;
+    try {
+      reserve(
+        database,
+        request.params.eventId,
+        request.body.studentId,
+        request.body.email,
+      );
+    } catch (error) {
+      if (error instanceof EventNotFound) {
+        response.sendStatus(404);
+        return;
+      }
+      if (error instanceof EventFull) {
+        response.redirect(`/events/${request.params.eventId}?message=This+event+is+full.`);
+        return;
+      }
+      throw error;
     }
-
-    if (availability.reserved >= availability.capacity) {
-      response.redirect(`/events/${request.params.eventId}?message=This+event+is+full.`);
-      return;
-    }
-
-    database
-      .prepare(`
-        INSERT INTO reservations (event_id, student_id, student_email)
-        VALUES (?, ?, ?)
-      `)
-      .run(request.params.eventId, request.body.studentId, request.body.email);
 
     response.redirect(`/events/${request.params.eventId}?message=Your+place+is+reserved.`);
   });
