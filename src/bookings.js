@@ -2,8 +2,8 @@ export class EventNotFound extends Error {}
 
 export class EventFull extends Error {}
 
-export function reserve(database, eventId, studentId, email) {
-  const availability = database
+function findAvailability(database, eventId) {
+  return database
     .prepare(`
       SELECT events.capacity, COUNT(reservations.id) AS reserved
       FROM events
@@ -12,6 +12,10 @@ export function reserve(database, eventId, studentId, email) {
       GROUP BY events.id
     `)
     .get(eventId);
+}
+
+export function reserve(database, eventId, studentId, email) {
+  const availability = findAvailability(database, eventId);
 
   if (availability === undefined) {
     throw new EventNotFound();
@@ -28,4 +32,3 @@ export function reserve(database, eventId, studentId, email) {
     `)
     .run(eventId, studentId, email);
 }
-
