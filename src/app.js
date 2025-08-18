@@ -14,7 +14,14 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
 
   app.get("/", (_request, response) => {
     const events = database
-      .prepare("SELECT id, title, starts_at FROM events ORDER BY starts_at")
+      .prepare(`
+        SELECT events.id, events.title, events.starts_at,
+               events.capacity - COUNT(reservations.id) AS remaining
+        FROM events
+        LEFT JOIN reservations ON reservations.event_id = events.id
+        GROUP BY events.id
+        ORDER BY events.starts_at
+      `)
       .all();
     response.render("events", { events });
   });

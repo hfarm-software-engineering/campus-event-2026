@@ -16,7 +16,7 @@
         <% for (const event of events) { %>
           <li>
             <a href="/events/<%= event.id %>"><%= event.title %></a>
-            — <%= event.starts_at %>
+            — <%= event.starts_at %> — <%= event.remaining %> places remaining
           </li>
         <% } %>
       </ul>
