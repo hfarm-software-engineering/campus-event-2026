@@ -1,10 +1,13 @@
 import express from "express";
+import path from "node:path";
 
 import { EventFull, EventNotFound, reserve } from "./bookings.js";
 import { connect, initialise } from "./database.js";
+import { recordConfirmation } from "./notifications.js";
 
 export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}) {
   const app = express();
+  const instancePath = databasePath === ":memory:" ? "instance" : path.dirname(databasePath);
   initialise(databasePath);
   const database = connect(databasePath);
 
@@ -66,6 +69,7 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
       throw error;
     }
 
+    recordConfirmation(instancePath, request.body.email, request.params.eventId);
     response.redirect(`/events/${request.params.eventId}?message=Your+place+is+reserved.`);
   });
 
