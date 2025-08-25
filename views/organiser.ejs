@@ -8,7 +8,10 @@
   </head>
   <body>
     <main>
-      <p><a href="/events/<%= event.id %>">Event details</a></p>
+      <nav aria-label="Event navigation">
+        <a href="/">All events</a> ·
+        <a href="/events/<%= event.id %>">Event details</a>
+      </nav>
       <h1><%= event.title %> reservations</h1>
       <p><%= reservations.length %> of <%= event.capacity %> places reserved.</p>
       <% if (reservations.length === 0) { %>
