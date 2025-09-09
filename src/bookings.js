@@ -15,13 +15,16 @@ function findAvailability(database, eventId) {
 }
 
 export function reserve(database, eventId, studentId, email) {
+  console.info(`reservation requested event=${eventId} student=${studentId}`);
   const availability = findAvailability(database, eventId);
 
   if (availability === undefined) {
+    console.warn(`reservation rejected missing_event event=${eventId}`);
     throw new EventNotFound();
   }
 
   if (availability.reserved >= availability.capacity) {
+    console.info(`reservation rejected full event=${eventId}`);
     throw new EventFull();
   }
 
@@ -31,4 +34,5 @@ export function reserve(database, eventId, studentId, email) {
       VALUES (?, ?, ?)
     `)
     .run(eventId, studentId, email);
+  console.info(`reservation recorded event=${eventId} student=${studentId}`);
 }
