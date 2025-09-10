@@ -2,6 +2,8 @@ export class EventNotFound extends Error {}
 
 export class EventFull extends Error {}
 
+export class AlreadyReserved extends Error {}
+
 function findAvailability(database, eventId) {
   return database
     .prepare(`
@@ -14,7 +16,7 @@ function findAvailability(database, eventId) {
     .get(eventId);
 }
 
-export function reserve(database, eventId, studentId, email) {
+export function reserve(database, eventId, studentId, email, synchronise) {
   console.info(`reservation requested event=${eventId} student=${studentId}`);
   const availability = findAvailability(database, eventId);
 
@@ -28,11 +30,25 @@ export function reserve(database, eventId, studentId, email) {
     throw new EventFull();
   }
 
-  database
-    .prepare(`
-      INSERT INTO reservations (event_id, student_id, student_email)
-      VALUES (?, ?, ?)
-    `)
-    .run(eventId, studentId, email);
+  if (synchronise !== undefined) {
+    synchronise();
+  }
+
+  try {
+    database
+      .prepare(`
+        INSERT INTO reservations (event_id, student_id, student_email)
+        VALUES (?, ?, ?)
+      `)
+      .run(eventId, studentId, email);
+  } catch (error) {
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+      console.info(`reservation rejected duplicate event=${eventId} student=${studentId}`);
+      throw new AlreadyReserved("Student already reserved this event", {
+        cause: error,
+      });
+    }
+    throw error;
+  }
   console.info(`reservation recorded event=${eventId} student=${studentId}`);
 }

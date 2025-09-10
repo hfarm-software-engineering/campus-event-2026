@@ -1,7 +1,12 @@
 import express from "express";
 import path from "node:path";
 
-import { EventFull, EventNotFound, reserve } from "./bookings.js";
+import {
+  AlreadyReserved,
+  EventFull,
+  EventNotFound,
+  reserve,
+} from "./bookings.js";
 import { connect, initialise } from "./database.js";
 import { recordConfirmation } from "./notifications.js";
 
@@ -64,6 +69,12 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
       }
       if (error instanceof EventFull) {
         response.redirect(`/events/${request.params.eventId}?message=This+event+is+full.`);
+        return;
+      }
+      if (error instanceof AlreadyReserved) {
+        response.redirect(
+          `/events/${request.params.eventId}?message=You+already+have+a+place+at+this+event.`,
+        );
         return;
       }
       throw error;
