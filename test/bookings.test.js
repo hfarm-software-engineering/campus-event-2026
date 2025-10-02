@@ -7,11 +7,18 @@ import test from "node:test";
 import { EventFull, reserve } from "../src/bookings.js";
 import { connect, initialise } from "../src/database.js";
 
-function createDatabase() {
+function createDatabase(context) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "campus-event-"));
   const databasePath = path.join(directory, "test.sqlite");
   initialise(databasePath);
-  return { database: connect(databasePath), databasePath };
+  const database = connect(databasePath);
+  context.after(() => {
+    if (database.open) {
+      database.close();
+    }
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  return { database, databasePath };
 }
 
 function setCapacity(database, capacity) {
@@ -24,18 +31,17 @@ function reservationCount(database) {
     .get().count;
 }
 
-test("reserves an available place", () => {
-  const { database } = createDatabase();
+test("reserves an available place", (context) => {
+  const { database } = createDatabase(context);
   setCapacity(database, 1);
 
   reserve(database, 1, "student-1", "student-1@example.invalid");
 
   assert.equal(reservationCount(database), 1);
-  database.close();
 });
 
-test("refuses a reservation after capacity is reached", () => {
-  const { database } = createDatabase();
+test("refuses a reservation after capacity is reached", (context) => {
+  const { database } = createDatabase(context);
   setCapacity(database, 1);
   reserve(database, 1, "student-1", "student-1@example.invalid");
 
@@ -45,5 +51,4 @@ test("refuses a reservation after capacity is reached", () => {
   );
 
   assert.equal(reservationCount(database), 1);
-  database.close();
 });
