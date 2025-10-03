@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { EventFull, reserve } from "../src/bookings.js";
+import { AlreadyReserved, EventFull, reserve } from "../src/bookings.js";
 import { connect, initialise } from "../src/database.js";
 
 function createDatabase(context) {
@@ -48,6 +48,18 @@ test("refuses a reservation after capacity is reached", (context) => {
   assert.throws(
     () => reserve(database, 1, "student-2", "student-2@example.invalid"),
     EventFull,
+  );
+
+  assert.equal(reservationCount(database), 1);
+});
+
+test("refuses two places for the same student", (context) => {
+  const { database } = createDatabase(context);
+  reserve(database, 1, "student-1", "student-1@example.invalid");
+
+  assert.throws(
+    () => reserve(database, 1, "student-1", "student-1@example.invalid"),
+    AlreadyReserved,
   );
 
   assert.equal(reservationCount(database), 1);
