@@ -48,13 +48,18 @@ export function reserve(database, eventId, studentId, email, synchronise) {
     if (database.inTransaction) {
       database.exec("ROLLBACK");
     }
+
     if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
-      console.info(`reservation rejected duplicate event=${eventId} student=${studentId}`);
+      console.info(
+        `reservation rejected duplicate event=${eventId} student=${studentId}`,
+      );
       throw new AlreadyReserved("Student already reserved this event", {
         cause: error,
       });
     }
+
     throw error;
   }
+
   console.info(`reservation recorded event=${eventId} student=${studentId}`);
 }
