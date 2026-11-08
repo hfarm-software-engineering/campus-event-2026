@@ -1,9 +1,13 @@
 import express from "express";
+import path from "node:path";
 
+import { EventFull, EventNotFound, reserve } from "./bookings.js";
 import { connect, initialise } from "./database.js";
+import { recordConfirmation } from "./notifications.js";
 
 export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}) {
   const app = express();
+  const instancePath = databasePath === ":memory:" ? "instance" : path.dirname(databasePath);
   initialise(databasePath);
   const database = connect(databasePath);
 
@@ -12,7 +16,16 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
   app.use(express.urlencoded({ extended: false }));
 
   app.get("/", (_request, response) => {
-    const events = database.prepare("SELECT id, title, starts_at FROM events").all();
+    const events = database
+      .prepare(`
+        SELECT events.id, events.title, events.starts_at,
+               events.capacity - COUNT(reservations.id) AS remaining
+        FROM events
+        LEFT JOIN reservations ON reservations.event_id = events.id
+        GROUP BY events.id
+        ORDER BY events.starts_at
+      `)
+      .all();
     response.render("events", { events });
   });
 
@@ -37,33 +50,26 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
   });
 
   app.post("/events/:eventId/reservations", (request, response) => {
-    const availability = database
-      .prepare(`
-        SELECT events.capacity, COUNT(reservations.id) AS reserved
-        FROM events
-        LEFT JOIN reservations ON reservations.event_id = events.id
-        WHERE events.id = ?
-        GROUP BY events.id
-      `)
-      .get(request.params.eventId);
-
-    if (availability === undefined) {
-      response.sendStatus(404);
-      return;
+    try {
+      reserve(
+        database,
+        request.params.eventId,
+        request.body.studentId,
+        request.body.email,
+      );
+    } catch (error) {
+      if (error instanceof EventNotFound) {
+        response.sendStatus(404);
+        return;
+      }
+      if (error instanceof EventFull) {
+        response.redirect(`/events/${request.params.eventId}?message=This+event+is+full.`);
+        return;
+      }
+      throw error;
     }
 
-    if (availability.reserved >= availability.capacity) {
-      response.redirect(`/events/${request.params.eventId}?message=This+event+is+full.`);
-      return;
-    }
-
-    database
-      .prepare(`
-        INSERT INTO reservations (event_id, student_id, student_email)
-        VALUES (?, ?, ?)
-      `)
-      .run(request.params.eventId, request.body.studentId, request.body.email);
-
+    recordConfirmation(instancePath, request.body.email, request.params.eventId);
     response.redirect(`/events/${request.params.eventId}?message=Your+place+is+reserved.`);
   });
 
@@ -99,6 +105,7 @@ export function createApp({ databasePath = "instance/campus-event.sqlite" } = {}
         SELECT id, student_id, student_email, created_at
         FROM reservations
         WHERE event_id = ?
+        ORDER BY created_at, id
       `)
       .all(request.params.eventId);
 
