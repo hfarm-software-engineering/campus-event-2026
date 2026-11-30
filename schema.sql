@@ -15,8 +15,10 @@ CREATE TABLE IF NOT EXISTS reservations (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS one_reservation_per_student
+ON reservations (event_id, student_id);
+
 INSERT OR IGNORE INTO events (id, title, starts_at, capacity)
 VALUES
   (1, 'Student Society Fair', '2025-09-24 12:30', 2),
   (2, 'Accessibility Design Clinic', '2025-10-01 15:00', 4);
-
