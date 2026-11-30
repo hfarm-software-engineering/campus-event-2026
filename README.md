@@ -12,8 +12,8 @@ maintenance without needing to learn a large framework first.
 
 | | |
 | --- | --- |
-| Repository state | Week 7 update: the project's history up to the Week 7 review |
-| Next update | After the 16 November class: the next part of the project's history |
+| Repository state | Week 9 update: the project's history up to the Week 9 tests |
+| Next update | After the 11 December class: the next part of the project's history |
 
 The repository grows during the course. After some classes, the next part of the
 project's history is added to `main`. Each update is announced in class, and this
