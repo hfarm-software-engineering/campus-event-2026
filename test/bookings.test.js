@@ -6,6 +6,7 @@ import test from "node:test";
 
 import { AlreadyReserved, EventFull, reserve } from "../src/bookings.js";
 import { connect, initialise } from "../src/database.js";
+import { makeTwoCompetingReservations } from "../test-support/competing-reservations.js";
 
 function createDatabase(context) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "campus-event-"));
@@ -63,4 +64,17 @@ test("refuses two places for the same student", (context) => {
   );
 
   assert.equal(reservationCount(database), 1);
+});
+
+test("serialises competing requests for the last place", async (context) => {
+  const { database, databasePath } = createDatabase(context);
+  setCapacity(database, 1);
+  database.close();
+
+  const outcomes = await makeTwoCompetingReservations(databasePath);
+
+  assert.deepEqual(outcomes.sort(), ["full", "reserved"]);
+  const verificationDatabase = connect(databasePath);
+  assert.equal(reservationCount(verificationDatabase), 1);
+  verificationDatabase.close();
 });
